@@ -21,6 +21,7 @@ import ImportarAtletas from './pages/ImportarAtletas';
 // atletismo e o tabuleiro passaram a ser lançados por colocação
 import Tabuleiro from './pages/Tabuleiro';
 import EscolaAtletasPdf from './pages/EscolaAtletasPdf';
+import TabelaGeralPdf from './pages/TabelaGeralPdf';
 import Atletismo from './pages/Atletismo';
 import Login from './pages/Login';
 import Competicoes from './pages/Competicoes';
@@ -49,6 +50,8 @@ function App() {
           <Route path="/imprimir-suspensos" element={<RotaPrivada perfis={['ADMIN']}><ImprimirSuspensos /></RotaPrivada>} />
           <Route path="/artilharia" element={<Artilharia />} />
           <Route path="/tabela-geral" element={<TabelaGeral />} />
+          {/* Classificação geral em PDF, para enviar às escolas: só ADMIN */}
+          <Route path="/tabela-geral/imprimir" element={<RotaPrivada perfis={['ADMIN']}><TabelaGeralPdf /></RotaPrivada>} />
           <Route path="/usuarios" element={<RotaPrivada perfis={['ADMIN']}><Usuarios /></RotaPrivada>} />
           <Route path="/atletas-das-mesas" element={<RotaPrivada perfis={['ADMIN']}><AtletasDasMesas /></RotaPrivada>} />
           <Route path="/importar-jogos" element={<RotaPrivada perfis={['ADMIN']}><ImportarJogos /></RotaPrivada>} />

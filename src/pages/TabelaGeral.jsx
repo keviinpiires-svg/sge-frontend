@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { obterTabelaGeral } from '../services/tabelaGeral';
 import { aplicarAjuste, removerAjuste } from '../services/ajustes';
@@ -256,6 +257,11 @@ function TabelaGeral() {
             {regras.tabuleiro && 'No atletismo e no tabuleiro (xadrez, dama e dominó), do 1º ao 5º valem a mesma pontuação; o 1º, o 2º e o 3º contam medalha. '}
             Clique numa escola para ver de onde vieram os pontos.
           </p>
+          {isAdmin && (
+            <div className="btn-group" style={{ justifyContent: 'flex-start', marginTop: 12 }}>
+              <Link to="/tabela-geral/imprimir" className="btn btn-primary">🖨️ Imprimir / PDF</Link>
+            </div>
+          )}
         </header>
 
         {/* 4º e 5º já pontuam, mas por uma regra que o chefe ainda vai confirmar */}
