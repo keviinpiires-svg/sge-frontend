@@ -4,45 +4,40 @@ import { useReactToPrint } from 'react-to-print';
 import { obterTabelaGeral } from '../services/tabelaGeral';
 import { Paginas, Cabecalho } from '../components/RelatorioFolha';
 
-// Documento "Classificação por etapa de ensino" (só ADMIN): as escolas de cada etapa
-// na ordem dos pontos da Tabela Geral (a mesma rota e o mesmo desempate da tela), com
-// a posição recontada dentro da etapa. Mesmo formato A4 do PDF da classificação geral.
-// Sem dado de aluno.
+// Documento "Classificação por etapa de ensino" (só ADMIN): a classificação OFICIAL de
+// cada etapa, definida pela organização, com os pontos e as colocações (1º a 5º lugares)
+// de cada escola tirados da Tabela Geral (a mesma rota da tela). Mesmo formato A4 do
+// PDF da classificação geral. Sem dado de aluno.
 
-// Escolas de cada etapa e até que posição aparecem. Para mudar, é só editar aqui: o
-// nome é comparado sem acento e sem diferença de maiúscula. Escola fora das listas não
-// entra neste documento.
+// Classificação oficial por etapa: a posição é a ordem da lista (1º, 2º, 3º…) e NÃO é
+// recalculada pelos pontos. Para mudar, é só editar aqui. O nome é comparado com a
+// Tabela Geral sem acento e sem diferença de maiúscula; escola fora das listas não entra.
 const ETAPAS = [
-  { titulo: 'ANOS INICIAIS', ate: 5, escolas: ['ADELIETA RAMALHO', 'MARIA DA GLORIA', 'MARLENE SANTANA', 'ACM', 'FRANCISCO AMORIM'] },
-  { titulo: 'ANOS FINAIS', ate: 3, escolas: ['CEJA', 'CEBC', 'JOSE DIAS', 'CEBN', 'Conveniada'] },
-  { titulo: 'ENSINO MÉDIO', ate: 3, escolas: ['CETI', 'LUCIA ROCHA', 'VITORIA LIMA'] }
+  {
+    titulo: 'ANOS INICIAIS',
+    escolas: ['ADELIETA RAMALHO', 'MARIA DA GLORIA', 'MARLENE SANTANA', 'ACM', 'FRANCISCO AMORIM', 'TEODULO LEITE', 'PORTAL DO SABER']
+  },
+  {
+    titulo: 'ANOS FINAIS',
+    escolas: ['CEJA', 'CEBC', 'JOSE DIAS', 'CEBN', 'Conveniada', 'EMILIANO ZAPATA', 'MANOEL RAMOS', 'JOSENILDO LEITE']
+  },
+  {
+    titulo: 'ENSINO MÉDIO',
+    escolas: ['CETI', 'LUCIA ROCHA', 'VITORIA LIMA']
+  }
 ];
 
 const normalizar = (texto) => String(texto || '')
   .normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 
-// Empatadas em tudo pelo critério da Tabela Geral: mesma soma e mesmos 1º, 2º e 3º lugares
-const empatadas = (a, b) => a.pontos === b.pontos && a.primeiros === b.primeiros
-  && a.segundos === b.segundos && a.terceiros === b.terceiros;
-
-// As escolas da etapa na ordem da Tabela Geral (que já vem desempatada), com a posição
-// recontada: empate em tudo divide a posição (1, 1, 3), como na tela
+// Cada escola da lista oficial, na ordem dela, com os números da Tabela Geral
 const montarEtapa = (geral, etapa) => {
-  const nomes = new Set(etapa.escolas.map(normalizar));
-  const daEtapa = geral.filter((e) => nomes.has(normalizar(e.escola_nome)));
-  const linhas = [];
-  daEtapa.forEach((escola, i) => {
-    const anterior = linhas[i - 1];
-    const posicao = anterior && empatadas(anterior, escola) ? anterior.posicao_etapa : i + 1;
-    linhas.push({ ...escola, posicao_etapa: posicao });
-  });
-  const achadas = new Set(daEtapa.map((e) => normalizar(e.escola_nome)));
-  return {
-    ...etapa,
-    linhas: linhas.filter((l) => l.posicao_etapa <= etapa.ate),
-    nao_encontradas: etapa.escolas.filter((n) => !achadas.has(normalizar(n))),
-    empates: linhas.filter((l, i) => i > 0 && l.posicao_etapa === linhas[i - 1].posicao_etapa && l.posicao_etapa <= etapa.ate)
-  };
+  const linhas = etapa.escolas.map((nome, i) => ({
+    posicao_etapa: i + 1,
+    nome,
+    dados: geral.find((e) => normalizar(e.escola_nome) === normalizar(nome)) || null
+  }));
+  return { ...etapa, linhas, nao_encontradas: linhas.filter((l) => !l.dados).map((l) => l.nome) };
 };
 
 function TabelaGeralEtapasPdf() {
@@ -97,7 +92,6 @@ function TabelaGeralEtapasPdf() {
 
   const etapas = ETAPAS.map((etapa) => montarEtapa(dados.geral, etapa));
   const naoEncontradas = etapas.flatMap((e) => e.nao_encontradas);
-  const comEmpate = etapas.filter((e) => e.empates.length > 0);
 
   return (
     <div className="page">
@@ -106,7 +100,7 @@ function TabelaGeralEtapasPdf() {
           <p className="eyebrow">Documento para as escolas</p>
           <h1 className="page-title">Classificação por etapa de ensino (PDF)</h1>
           <p className="page-subtitle">
-            As escolas de cada etapa na ordem dos pontos da Tabela Geral, com a posição contada dentro da etapa.
+            A classificação oficial de cada etapa, com os pontos e as colocações da Tabela Geral.
             {' '}Use "Imprimir / salvar PDF" e, na janela do navegador, escolha "Salvar como PDF".
           </p>
           <div className="btn-group" style={{ justifyContent: 'flex-start', marginTop: 12 }}>
@@ -117,12 +111,7 @@ function TabelaGeralEtapasPdf() {
 
         {naoEncontradas.length > 0 && (
           <p className="alert alert-aviso no-print">
-            Escola da lista não encontrada na Tabela Geral (confira o nome): {naoEncontradas.join(', ')}.
-          </p>
-        )}
-        {comEmpate.length > 0 && (
-          <p className="alert alert-aviso no-print">
-            Empate em tudo dentro da etapa (mesma posição): {comEmpate.map((e) => e.titulo).join(', ')}.
+            Escola da lista oficial não encontrada na Tabela Geral (confira o nome; sai sem pontos): {naoEncontradas.join(', ')}.
           </p>
         )}
 
@@ -157,19 +146,16 @@ function TabelaGeralEtapasPdf() {
                       </tr>
                     </thead>
                     <tbody>
-                      {etapa.linhas.length === 0 && (
-                        <tr><td className="relatorio-sem-atletas" colSpan={8}>Nenhuma escola desta etapa na Tabela Geral.</td></tr>
-                      )}
-                      {etapa.linhas.map((escola) => (
-                        <tr key={escola.escola_id}>
-                          <td className="centro forte">{escola.posicao_etapa}º</td>
-                          <td className="esquerda forte">{escola.escola_nome}</td>
-                          <td className="centro forte">{escola.pontos}</td>
-                          <td className="centro">{escola.primeiros}</td>
-                          <td className="centro">{escola.segundos}</td>
-                          <td className="centro">{escola.terceiros}</td>
-                          <td className="centro">{escola.quartos ?? 0}</td>
-                          <td className="centro">{escola.quintos ?? 0}</td>
+                      {etapa.linhas.map(({ posicao_etapa: posicao, nome, dados: escola }) => (
+                        <tr key={nome}>
+                          <td className="centro forte">{posicao}º</td>
+                          <td className="esquerda forte">{escola?.escola_nome ?? nome}</td>
+                          <td className="centro forte">{escola ? escola.pontos : '–'}</td>
+                          <td className="centro">{escola?.primeiros ?? 0}</td>
+                          <td className="centro">{escola?.segundos ?? 0}</td>
+                          <td className="centro">{escola?.terceiros ?? 0}</td>
+                          <td className="centro">{escola?.quartos ?? 0}</td>
+                          <td className="centro">{escola?.quintos ?? 0}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -178,9 +164,9 @@ function TabelaGeralEtapasPdf() {
               ))}
               <div className="relatorio-legenda">
                 <p>
-                  Ordem e pontos da Tabela Geral dos Jogos Estudantis 2026 (10/8/6/4/2 pontos do 1º ao 5º lugar, nas
-                  modalidades coletivas, no atletismo e no tabuleiro). Mesma soma: desempata quem tem mais 1º lugares,
-                  depois mais 2º e mais 3º; empatadas em tudo, dividem a posição. A posição é contada dentro de cada etapa.
+                  Classificação oficial de cada etapa de ensino, definida pela organização. Pontos e colocações da
+                  Tabela Geral dos Jogos Estudantis 2026 (10/8/6/4/2 pontos do 1º ao 5º lugar, nas modalidades
+                  coletivas, no atletismo e no tabuleiro).
                 </p>
               </div>
             </Paginas>
