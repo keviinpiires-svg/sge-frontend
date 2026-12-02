@@ -1535,6 +1535,8 @@ select.form-control option { background: #16202d; color: var(--sge-text); }
 }
 /* Classificação geral em PDF (Tabela Geral, só ADMIN): página 1 e uma página por escola */
 .relatorio-pagina-escola { break-before: page; page-break-before: always; }
+/* Classificação por etapa: cada etapa num bloco que não se divide entre páginas */
+.relatorio-etapa { margin: 0 0 5mm; break-inside: avoid; page-break-inside: avoid; }
 .relatorio-classificacao .rc-pos { width: 11% }
 .relatorio-classificacao .rc-pontos { width: 10% }
 .relatorio-classificacao .rc-col { width: 9% }

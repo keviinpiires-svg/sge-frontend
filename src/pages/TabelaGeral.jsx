@@ -260,6 +260,7 @@ function TabelaGeral() {
           {isAdmin && (
             <div className="btn-group" style={{ justifyContent: 'flex-start', marginTop: 12 }}>
               <Link to="/tabela-geral/imprimir" className="btn btn-primary">🖨️ Imprimir / PDF</Link>
+              <Link to="/tabela-geral/imprimir-etapas" className="btn btn-primary">🖨️ PDF por etapa</Link>
             </div>
           )}
         </header>

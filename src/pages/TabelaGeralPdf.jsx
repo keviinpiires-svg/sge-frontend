@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useReactToPrint } from 'react-to-print';
 import { obterTabelaGeral } from '../services/tabelaGeral';
-import { hojeNoEvento, partesDaData } from '../services/datas';
+import { Paginas, Cabecalho } from '../components/RelatorioFolha';
 
 // Documento "Classificação Geral" (só ADMIN), para enviar às escolas: a página 1
 // com a classificação e, depois, uma página por escola (na ordem da
@@ -14,11 +14,6 @@ import { hojeNoEvento, partesDaData } from '../services/datas';
 
 const ROTULO_GENERO = { MASCULINO: 'M', FEMININO: 'F', MISTO: '' };
 const ROTULO_POSICAO = { 1: '1º lugar', 2: '2º lugar', 3: '3º lugar', 4: '4º lugar', 5: '5º lugar' };
-
-const dataDeGeracao = () => {
-  const [dia, mes, ano] = partesDaData(hojeNoEvento());
-  return `${dia}/${mes}/${ano}`;
-};
 
 const pontosTexto = (n) => `${n} ${Math.abs(n) === 1 ? 'ponto' : 'pontos'}`;
 
@@ -35,35 +30,6 @@ const nomeDaOrigem = (origem) => {
 };
 
 const posicaoDaOrigem = (origem) => origem.posicao ?? origem.colocacao ?? null;
-
-// Uma folha impressa com o espaçador que se repete no topo e no pé de cada página
-// (a página tem margem 0, o que tira o cabeçalho e o rodapé do navegador)
-function Paginas({ className = '', children }) {
-  return (
-    <table className={`relatorio-paginas ${className}`}>
-      <thead><tr><td><div className="relatorio-margem" /></td></tr></thead>
-      <tfoot><tr><td><div className="relatorio-margem" /></td></tr></tfoot>
-      <tbody><tr><td>{children}</td></tr></tbody>
-    </table>
-  );
-}
-
-function Cabecalho({ titulo, subtitulo }) {
-  return (
-    <>
-      <header className="relatorio-cabecalho">
-        <img src="/logo-jogos-estudantis.png" alt="" />
-        <div className="relatorio-titulo">
-          <span className="relatorio-evento">JOGOS ESTUDANTIS 2026 – CLASSIFICAÇÃO GERAL</span>
-          <span className="relatorio-escola-nome">{titulo}</span>
-          <span className="relatorio-subtitulo">{subtitulo}</span>
-        </div>
-        <img src="/logo-barra-do-choca.png" alt="" />
-      </header>
-      <p className="relatorio-gerado">Gerado em {dataDeGeracao()}</p>
-    </>
-  );
-}
 
 function TabelaGeralPdf() {
   const [carga, setCarga] = useState(null);
